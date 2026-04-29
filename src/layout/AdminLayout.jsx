@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
-import Topbar from './Topbar';
+import Sidebar from './SideBar';
+import Topbar from './TopBar';
 
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
