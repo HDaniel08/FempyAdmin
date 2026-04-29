@@ -145,7 +145,7 @@ useEffect(() => {
 
       <div className="dashboard-grid">
         <Card title="Aktív felhasználók" value={data.users.active} />
-        <Card title="Inaktív felhasználók" value={data.users.inactive} />
+        
 
         <Card
           title="Mai mood kitöltések"
