@@ -383,6 +383,22 @@ button {
   }
 }
 /* ===== DASHBOARD ===== */
+.dashboard-section {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+
+/* chart ne legyen duplán keretezett */
+.dashboard-section .chart-card {
+  margin-top: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
 
 .dashboard-grid {
   display: grid;

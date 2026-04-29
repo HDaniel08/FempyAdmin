@@ -98,38 +98,54 @@ useEffect(() => {
     return <div>Hiba a betöltés során</div>;
   }
 
-  return (
-    <>
-     
-      <div className="dashboard-grid">
-        <div className="dashboard-toolbar">
-          <div>
-            <h1>Dashboard</h1>
-            <p>Gyors áttekintés a szervezet aktuális állapotáról.</p>
-          </div>
+ return (
+  <section className="page-stack">
+    {/* HEADER + FILTER */}
+    <div className="dashboard-toolbar">
+      <div>
+        <h1>Dashboard</h1>
+        <p>Gyors áttekintés a szervezet aktuális állapotáról.</p>
+      </div>
+
+      <div className="dashboard-filters">
+        <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
+          <option value={7}>Utolsó 7 nap</option>
+          <option value={14}>Utolsó 14 nap</option>
+          <option value={30}>Utolsó 30 nap</option>
+        </select>
+
+        <select value={positionId} onChange={(e) => setPositionId(e.target.value)}>
+          <option value="">Minden pozíció</option>
+
+          {positions.map((position) => (
+            <option key={position.id} value={position.id}>
+              {position.name}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
-          <div className="dashboard-filters">
-            <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
-              <option value={7}>Utolsó 7 nap</option>
-              <option value={14}>Utolsó 14 nap</option>
-              <option value={30}>Utolsó 30 nap</option>
-            </select>
 
-            <select value={positionId} onChange={(e) => setPositionId(e.target.value)}>
-              <option value="">Minden pozíció</option>
+    {/* INSIGHTS */}
+    <section className="dashboard-section">
+      <div className="section-title">
+        <h2>Gyors insightok</h2>
+        <p>Automatikus értelmezés a kiválasztott adatok alapján.</p>
+      </div>
 
-              {positions.map((position) => (
-                <option key={position.id} value={position.id}>
-                  {position.name}
-                </option>
-              ))}
-            </select>
-          </div>
-    <DashboardInsights data={data} />
-   
+      <DashboardInsights data={data} />
+    </section>
+
+    {/* CARDS */}
+    <section className="dashboard-section">
+      <div className="section-title">
+        <h2>Gyors áttekintés</h2>
+        <p>Legfontosabb mutatók.</p>
+      </div>
+
+      <div className="dashboard-grid">
         <Card title="Aktív felhasználók" value={data.users.active} />
         <Card title="Inaktív felhasználók" value={data.users.inactive} />
-     
 
         <Card
           title="Mai mood kitöltések"
@@ -141,8 +157,16 @@ useEffect(() => {
           value={`${data.dailyMood.todayCompletionRate}%`}
         />
 
-        <Card title="Időszaki átlag mood" value={data.dailyMood.rangeAverage ?? '-'} />
-        <Card title="Időszaki válaszok" value={data.dailyMood.rangeAnswers} />
+        <Card
+          title="Időszaki átlag mood"
+          value={data.dailyMood.rangeAverage ?? '-'}
+        />
+
+        <Card
+          title="Időszaki válaszok"
+          value={data.dailyMood.rangeAnswers}
+        />
+
         <Card
           title="Függő kérdőívek"
           value={data.dailyQuestions.pendingAnswers}
@@ -152,11 +176,20 @@ useEffect(() => {
           title="Aktív kérdések"
           value={data.dailyQuestions.activeQuestions}
         />
-     
       </div>
-        <MoodChart data={data.moodTrend || []} />
-    </>
-  );
+    </section>
+
+    {/* CHART */}
+    <section className="dashboard-section">
+      <div className="section-title">
+        <h2>Trendek</h2>
+        <p>Hangulati adatok grafikonon.</p>
+      </div>
+
+      <MoodChart data={data.moodTrend || []} />
+    </section>
+  </section>
+);
 }
 
 function Card({ title, value }) {
