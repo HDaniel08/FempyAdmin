@@ -1,6 +1,6 @@
 // src/pages/DashboardPage.jsx
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getDashboardSummary } from '../api/dashboardApi';
 import { getPositions } from '../api/positionsApi';
 import MoodChart from '../components/dashboard/MoodChart';
@@ -55,25 +55,16 @@ export default function DashboardPage() {
   const [range, setRange] = useState(7);
   const [positionId, setPositionId] = useState('');
 
-  useEffect(() => {
-    loadPositions();
-  }, []);
-
-
-useEffect(() => {
-  load();
-}, [range, positionId]);
-
-  async function loadPositions() {
+  const loadPositions = useCallback(async () => {
     try {
       const data = await getPositions();
       setPositions(data);
     } catch (err) {
       console.error(err);
     }
-  }
+  }, []);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -88,10 +79,18 @@ useEffect(() => {
     } finally {
       setLoading(false);
     }
-  }
+  }, [range, positionId]);
+
+  useEffect(() => {
+    loadPositions();
+  }, [loadPositions]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (loading) {
-    return <div>Betöltés...</div>;
+    return <DashboardSkeleton />;
   }
 
   if (!data) {
@@ -126,6 +125,8 @@ useEffect(() => {
       </div>
     </div>
 
+    <DashboardTodos data={data} />
+
     {/* INSIGHTS */}
     <section className="dashboard-section">
       <div className="section-title">
@@ -133,7 +134,7 @@ useEffect(() => {
         <p>Automatikus értelmezés a kiválasztott adatok alapján.</p>
       </div>
 
-      <DashboardInsights data={data} />
+      <DashboardInsights data={data} insights={insights} />
     </section>
 
     {/* CARDS */}
@@ -198,5 +199,59 @@ function Card({ title, value }) {
       <span className="card-title">{title}</span>
       <strong className="card-value">{value}</strong>
     </div>
+  );
+}
+
+function DashboardTodos({ data }) {
+  const todos = [];
+  if ((data.dailyQuestions?.pendingAnswers ?? 0) > 0) {
+    todos.push({
+      title: 'Fuggo kerdoivek',
+      detail: `${data.dailyQuestions.pendingAnswers} valasz var kitoltesre.`,
+    });
+  }
+  if ((data.dailyMood?.todayCompletionRate ?? 0) < 60) {
+    todos.push({
+      title: 'Mai mood kitoltes',
+      detail: `A mai arany ${data.dailyMood.todayCompletionRate}%.`,
+    });
+  }
+  if ((data.users?.inactive ?? 0) > 0) {
+    todos.push({
+      title: 'Inaktiv felhasznalok',
+      detail: `${data.users.inactive} inaktiv user van a tenantban.`,
+    });
+  }
+
+  if (!todos.length) return null;
+  return (
+    <section className="dashboard-section">
+      <div className="section-title">
+        <h2>Teendok</h2>
+        <p>Akciok, amelyekkel gyorsan javithato a tenant allapota.</p>
+      </div>
+      <div className="todo-grid">
+        {todos.map((todo) => (
+          <div className="todo-card" key={todo.title}>
+            <strong>{todo.title}</strong>
+            <span>{todo.detail}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <section className="page-stack">
+      <div className="skeleton-line wide" />
+      <div className="dashboard-grid">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div className="skeleton-card" key={index} />
+        ))}
+      </div>
+      <div className="skeleton-card tall" />
+    </section>
   );
 }

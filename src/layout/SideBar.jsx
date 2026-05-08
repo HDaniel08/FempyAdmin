@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { useAuth } from '../context/authStore';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -16,6 +17,8 @@ const navItems = [
 ];
 
 export default function Sidebar({ collapsed, onToggle }) {
+  const { impersonation, tenant } = useAuth();
+
   return (
     <aside className={collapsed ? 'sidebar collapsed' : 'sidebar'}>
       <div className="sidebar-brand">
@@ -28,6 +31,13 @@ export default function Sidebar({ collapsed, onToggle }) {
           </div>
         )}
       </div>
+
+      {impersonation?.active && !collapsed ? (
+        <div className="sidebar-impersonation">
+          <strong>Superadmin nezet</strong>
+          <span>{tenant?.name}</span>
+        </div>
+      ) : null}
 
    <button className="sidebar-collapse-button" onClick={onToggle} type="button">
   {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}

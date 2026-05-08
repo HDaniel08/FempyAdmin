@@ -31,6 +31,20 @@ function getInsights(data) {
     });
   }
 
+  if ((data.dailyQuestions?.pendingAnswers ?? 0) > 10) {
+    insights.push({
+      type: 'warning',
+      text: 'Magas a fuggoben levo kerdoivek szama, erdemes utananezni a kitolteseknek.',
+    });
+  }
+
+  if ((data.users?.inactive ?? 0) > 0) {
+    insights.push({
+      type: 'warning',
+      text: 'Van inaktiv felhasznalo a tenantban, ellenorizd, hogy szandekos-e.',
+    });
+  }
+
   if (completion >= 80) {
     insights.push({
       type: 'success',

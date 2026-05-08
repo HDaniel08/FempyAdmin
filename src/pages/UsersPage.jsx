@@ -3,23 +3,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   activateUser,
+  assignUserPosition,
   deactivateUser,
+  getUserSupport,
   getUsers,
+  updateUser,
 } from '../api/usersApi';
+import { getPositions } from '../api/positionsApi';
 
 import UserCreateModal from '../components/users/UserCreateModal';
 import UserEditModal from '../components/users/UserEditModal';
 
 import ConfirmModal from '../components/ui/ConfirmModal';
-import { useToast } from '../components/ui/ToastProvider';
+import { useToast } from '../components/ui/toastContext';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
+  const [positions, setPositions] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [actionLoading, setActionLoading] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkRole, setBulkRole] = useState('');
+  const [bulkPositionId, setBulkPositionId] = useState('');
+  const [supportUser, setSupportUser] = useState(null);
+  const [supportData, setSupportData] = useState(null);
+  const [supportLoading, setSupportLoading] = useState(false);
 
   //MODALCREATE
   const [createOpen, setCreateOpen] = useState(false);
@@ -53,8 +64,17 @@ export default function UsersPage() {
     }
   }
 
+  async function loadPositions() {
+    try {
+      setPositions(await getPositions());
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   useEffect(() => {
     loadUsers();
+    loadPositions();
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -73,6 +93,63 @@ export default function UsersPage() {
       );
     });
   }, [users, search]);
+
+  function toggleSelected(id) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }
+
+  function toggleAllVisible() {
+    const visibleIds = filteredUsers.map((user) => user.id);
+    const allVisibleSelected = visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds((prev) =>
+      allVisibleSelected
+        ? prev.filter((id) => !visibleIds.includes(id))
+        : [...new Set([...prev, ...visibleIds])],
+    );
+  }
+
+  async function handleBulkAction(type) {
+    if (!selectedIds.length) return;
+    setActionLoading(true);
+    try {
+      if (type === 'activate') {
+        await Promise.all(selectedIds.map((id) => activateUser(id)));
+      }
+      if (type === 'deactivate') {
+        await Promise.all(selectedIds.map((id) => deactivateUser(id)));
+      }
+      if (type === 'role' && bulkRole) {
+        await Promise.all(selectedIds.map((id) => updateUser(id, { role: bulkRole })));
+      }
+      if (type === 'position') {
+        await Promise.all(selectedIds.map((id) => assignUserPosition(id, bulkPositionId || null)));
+      }
+      showToast('Bulk muvelet lefutott.', 'success');
+      setSelectedIds([]);
+      await loadUsers();
+    } catch (err) {
+      console.error(err);
+      showToast('A bulk muvelet nem sikerult minden felhasznalora.', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function openSupportDrawer(user) {
+    setSupportUser(user);
+    setSupportData(null);
+    setSupportLoading(true);
+    try {
+      setSupportData(await getUserSupport(user.id));
+    } catch (err) {
+      console.error(err);
+      showToast('Nem sikerult betolteni a support adatokat.', 'error');
+    } finally {
+      setSupportLoading(false);
+    }
+  }
 
   function requestToggleUser(user) {
     setConfirmState({
@@ -107,7 +184,7 @@ export default function UsersPage() {
   }
 
   if (loading) {
-    return <div className="page-state">Felhasználók betöltése...</div>;
+    return <TableSkeleton title="Felhasznalok" />;
   }
 
   return (
@@ -134,13 +211,41 @@ export default function UsersPage() {
         <span>{filteredUsers.length} találat</span>
       </div>
 
+      <div className="toolbar-card">
+        <label className="inline-check">
+          <input
+            type="checkbox"
+            checked={filteredUsers.length > 0 && filteredUsers.every((user) => selectedIds.includes(user.id))}
+            onChange={toggleAllVisible}
+          />
+          {selectedIds.length} kijelolve
+        </label>
+        <select value={bulkRole} onChange={(e) => setBulkRole(e.target.value)}>
+          <option value="">Szerepkor modositasa</option>
+          <option value="USER">USER</option>
+          <option value="LEADER">LEADER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+        <button className="secondary-button" disabled={!selectedIds.length || !bulkRole || actionLoading} onClick={() => handleBulkAction('role')}>Role mentese</button>
+        <select value={bulkPositionId} onChange={(e) => setBulkPositionId(e.target.value)}>
+          <option value="">Nincs pozicio / torles</option>
+          {positions.map((position) => (
+            <option key={position.id} value={position.id}>{position.name}</option>
+          ))}
+        </select>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('position')}>Pozicio mentese</button>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('activate')}>Aktivalas</button>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('deactivate')}>Deaktivalas</button>
+      </div>
+
       {error && <div className="form-error">{error}</div>}
 
       <div className="table-card">
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Név</th>
+              <th></th>
+              <th>Nev</th>
               <th>Email</th>
               <th>Szerepkör</th>
               <th>Pozíció</th>
@@ -152,6 +257,13 @@ export default function UsersPage() {
           <tbody>
             {filteredUsers.map((user) => (
               <tr key={user.id}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(user.id)}
+                    onChange={() => toggleSelected(user.id)}
+                  />
+                </td>
                 <td>
                   <strong>
                     {user.lastName} {user.firstName}
@@ -198,6 +310,13 @@ export default function UsersPage() {
                     >
                       {user.isDeleted ? 'Aktiválás' : 'Deaktiválás'}
                     </button>
+                    <button
+                      className="table-action-button"
+                      onClick={() => openSupportDrawer(user)}
+                      disabled={actionLoading}
+                    >
+                      Support
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -205,7 +324,7 @@ export default function UsersPage() {
 
             {filteredUsers.length === 0 && (
               <tr>
-                <td colSpan="6" className="empty-table">
+                <td colSpan="7" className="empty-table">
                   Nincs megjeleníthető felhasználó.
                 </td>
               </tr>
@@ -219,6 +338,7 @@ export default function UsersPage() {
         onCreated={loadUsers}
       />
       <UserEditModal
+        key={selectedUser?.id ?? 'new-selection'}
         open={editOpen}
         user={selectedUser}
         onClose={() => {
@@ -227,6 +347,17 @@ export default function UsersPage() {
         }}
         onUpdated={loadUsers}
       />
+      {supportUser ? (
+        <UserSupportDrawer
+          user={supportUser}
+          data={supportData}
+          loading={supportLoading}
+          onClose={() => {
+            setSupportUser(null);
+            setSupportData(null);
+          }}
+        />
+      ) : null}
       <ConfirmModal
         open={confirmState.open}
         title={
@@ -259,3 +390,125 @@ export default function UsersPage() {
     </section>
   );
 }
+
+function formatDate(value) {
+  if (!value) return '-';
+  return new Intl.DateTimeFormat('hu-HU', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
+}
+
+function formatDuration(seconds) {
+  const total = Math.max(0, Number(seconds) || 0);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return hours ? `${hours} o ${minutes} p` : `${minutes} p`;
+}
+
+function UserSupportDrawer({ user, data, loading, onClose }) {
+  const detail = data?.user ?? user;
+  const [tab, setTab] = useState('overview');
+
+  return (
+    <div className="drawer-backdrop">
+      <aside className="support-drawer">
+        <div className="modal-header">
+          <div>
+            <h2>{detail.lastName} {detail.firstName}</h2>
+            <p>{detail.email} · {detail.role}</p>
+          </div>
+          <button className="icon-button" onClick={onClose}>x</button>
+        </div>
+
+        {loading ? <div className="page-state">Support adatok betoltese...</div> : null}
+
+        {!loading && data ? (
+          <div className="drawer-content">
+            <div className="inspector-tabs">
+              {[
+                ['overview', 'Attekintes'],
+                ['activity', 'Aktivitas'],
+                ['devices', 'Eszkozok'],
+                ['questions', 'Kerdoivek'],
+              ].map(([id, label]) => (
+                <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'overview' ? <section>
+              <h3>Alapadatok</h3>
+              <p>Pozicio: {detail.position?.name ?? 'Nincs megadva'}</p>
+              <p>Statusz: {detail.isDeleted ? 'Inaktiv' : 'Aktiv'}</p>
+              <p>Utolso app aktivitas: {formatDate(data.usage?.lastSeenAt)}</p>
+              <p>Osszes app ido: {formatDuration(data.usage?.totalSeconds ?? 0)}</p>
+            </section> : null}
+
+            {tab === 'devices' ? <section>
+              <h3>Eszkozok</h3>
+              {(data.devices ?? []).map((device) => (
+                <div className="inspector-list-row compact" key={device.id}>
+                  <strong>{device.deviceInfo?.modelName ?? device.deviceInfo?.platform ?? 'Eszkoz'}</strong>
+                  <span>{formatDate(device.lastSeenAt ?? device.createdAt)}</span>
+                </div>
+              ))}
+              {!data.devices?.length ? <p>Nincs regisztralt eszkoz.</p> : null}
+            </section> : null}
+
+            {tab === 'overview' ? <section>
+              <h3>Mood history</h3>
+              {(data.recentMoods ?? []).map((mood) => (
+                <div className="inspector-list-row compact" key={mood.id}>
+                  <strong>{formatDate(mood.date)}</strong>
+                  <span>Mood: {mood.mood}</span>
+                </div>
+              ))}
+            </section> : null}
+
+            {tab === 'questions' ? <section>
+              <h3>Daily question</h3>
+              <p>Fuggo valaszok: {data.dailyQuestions?.pendingAnswers ?? 0}</p>
+              {(data.dailyQuestions?.recentAnswers ?? []).slice(0, 5).map((answer) => (
+                <div className="inspector-list-row" key={answer.id}>
+                  <strong>{answer.question?.question ?? 'Kerdes'}</strong>
+                  <span>{answer.filledAt ? 'Kitoltve' : 'Fuggoben'} · {formatDate(answer.createdAt)}</span>
+                </div>
+              ))}
+            </section> : null}
+
+            {tab === 'activity' ? <section>
+              <h3>Activity timeline</h3>
+              {(data.activity ?? []).map((item) => (
+                <div className="inspector-list-row" key={item.id}>
+                  <strong>{item.event}</strong>
+                  <span>{formatDate(item.createdAt)} · {item.category}</span>
+                </div>
+              ))}
+            </section> : null}
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  );
+}
+
+function TableSkeleton({ title }) {
+  return (
+    <section className="page-stack">
+      <div className="page-header">
+        <div>
+          <h1>{title}</h1>
+          <p>Adatok betoltese...</p>
+        </div>
+      </div>
+      <div className="skeleton-line wide" />
+      <div className="skeleton-card tall" />
+    </section>
+  );
+}
+

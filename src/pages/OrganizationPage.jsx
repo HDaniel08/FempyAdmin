@@ -9,7 +9,7 @@ import {
 } from '../api/positionsApi';
 
 import { getUsers, assignUserPosition } from '../api/usersApi';
-import { useToast } from '../components/ui/ToastProvider';
+import { useToast } from '../components/ui/toastContext';
 import ConfirmModal from '../components/ui/ConfirmModal';
 
 const emptyForm = {
@@ -43,7 +43,6 @@ const [selectedPositionId, setSelectedPositionId] = useState('');
     } catch (err) {
       console.error(err);
       setError('Nem sikerült betölteni a pozíciókat.');
-    } finally {
     }
   }
 
@@ -190,7 +189,15 @@ async function confirmDeletePosition() {
 }
 
   if (loading) {
-    return <div className="page-state">Szervezet betöltése...</div>;
+    return (
+      <section className="page-stack">
+        <div className="skeleton-line wide" />
+        <div className="organization-layout">
+          <div className="skeleton-card tall" />
+          <div className="skeleton-card tall" />
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -291,7 +298,7 @@ async function confirmDeletePosition() {
             ))}
 
             {positions.length === 0 && (
-              <div className="empty-table">Még nincs pozíció létrehozva.</div>
+              <div className="empty-table">Meg nincs pozicio. Hozd letre az elso szervezeti egyseget a bal oldali formmal.</div>
             )}
           </div>
         </section>
@@ -430,14 +437,24 @@ async function confirmDeletePosition() {
 }
 
 function TreeNode({ node }) {
+  const [open, setOpen] = useState(true);
+  const hasChildren = node.children?.length > 0;
   return (
     <div className="tree-node-wrap">
       <div className="tree-node">
+        <button
+          className="tree-toggle"
+          type="button"
+          onClick={() => hasChildren && setOpen((prev) => !prev)}
+          disabled={!hasChildren}
+        >
+          {hasChildren ? (open ? '-' : '+') : ''}
+        </button>
         <strong>{node.name}</strong>
         <span>{node._count?.users ?? 0} felhasználó</span>
       </div>
 
-      {node.children?.length > 0 && (
+      {hasChildren && open && (
         <div className="tree-children">
           {node.children.map((child) => (
             <TreeNode key={child.id} node={child} />

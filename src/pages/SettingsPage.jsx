@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getSettings, updateSettings } from '../api/settingsApi';
-import { useToast } from '../components/ui/ToastProvider';
+import { useToast } from '../components/ui/toastContext';
 
 const initialForm = {
   orgName: '',

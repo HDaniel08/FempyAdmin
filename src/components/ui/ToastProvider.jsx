@@ -1,8 +1,5 @@
-// src/components/ui/ToastProvider.jsx
-
-import { createContext, useContext, useState } from 'react';
-
-const ToastContext = createContext(null);
+import { useState } from 'react';
+import { ToastContext } from './toastContext';
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -32,6 +29,3 @@ export function ToastProvider({ children }) {
   );
 }
 
-export function useToast() {
-  return useContext(ToastContext);
-}

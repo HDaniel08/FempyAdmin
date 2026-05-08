@@ -7,6 +7,11 @@ export async function getUsers() {
   return res.data;
 }
 
+export async function getUserSupport(id) {
+  const res = await http.get(`/admin/users/${id}/support`);
+  return res.data;
+}
+
 export async function createUser(data) {
   const res = await http.post('/admin/users', data);
   return res.data;

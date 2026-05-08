@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { createUser } from '../../api/usersApi';
-import { useToast } from '../../components/ui/ToastProvider';
+import { useToast } from '../../components/ui/toastContext';
 const initialForm = {
   firstName: '',
   lastName: '',

@@ -1,32 +1,22 @@
-// src/components/users/UserEditModal.jsx
-
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { updateUser } from '../../api/usersApi';
-import { useToast } from '../../components/ui/ToastProvider';
-const emptyForm = {
-  firstName: '',
-  lastName: '',
-  email: '',
-  role: 'USER',
-};
+import { useToast } from '../../components/ui/toastContext';
+
+function userToForm(user) {
+  return {
+    firstName: user?.firstName ?? '',
+    lastName: user?.lastName ?? '',
+    email: user?.email ?? '',
+    role: user?.role ?? 'USER',
+  };
+}
 
 export default function UserEditModal({ open, user, onClose, onUpdated }) {
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => userToForm(user));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const { showToast } = useToast();
-
-  useEffect(() => {
-    if (user) {
-      setForm({
-        firstName: user.firstName ?? '',
-        lastName: user.lastName ?? '',
-        email: user.email ?? '',
-        role: user.role ?? 'USER',
-      });
-    }
-  }, [user]);
 
   if (!open || !user) return null;
 

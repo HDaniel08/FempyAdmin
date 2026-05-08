@@ -1,9 +1,6 @@
-// src/context/AuthContext.jsx
-
-import { createContext, useContext, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { loginGlobal } from '../api/authApi';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './authStore';
 
 export function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(() =>
@@ -24,6 +21,11 @@ export function AuthProvider({ children }) {
     return raw ? JSON.parse(raw) : null;
   });
 
+  const [impersonation, setImpersonation] = useState(() => {
+    const raw = localStorage.getItem('admin_impersonation');
+    return raw ? JSON.parse(raw) : null;
+  });
+
   const isAuthenticated = Boolean(accessToken);
   const isAdmin = user?.role === 'ADMIN';
 
@@ -38,13 +40,29 @@ export function AuthProvider({ children }) {
     localStorage.setItem('admin_tenant_slug', data.tenant.slug);
     localStorage.setItem('admin_user', JSON.stringify(data.user));
     localStorage.setItem('admin_tenant', JSON.stringify(data.tenant));
+    localStorage.removeItem('admin_impersonation');
 
     setAccessToken(data.accessToken);
     setTenantSlug(data.tenant.slug);
     setUser(data.user);
     setTenant(data.tenant);
+    setImpersonation(null);
 
     return data;
+  }
+
+  function setImpersonatedSession(data) {
+    localStorage.setItem('admin_access_token', data.accessToken);
+    localStorage.setItem('admin_tenant_slug', data.tenant.slug);
+    localStorage.setItem('admin_user', JSON.stringify(data.user));
+    localStorage.setItem('admin_tenant', JSON.stringify(data.tenant));
+    localStorage.setItem('admin_impersonation', JSON.stringify(data.impersonation));
+
+    setAccessToken(data.accessToken);
+    setTenantSlug(data.tenant.slug);
+    setUser(data.user);
+    setTenant(data.tenant);
+    setImpersonation(data.impersonation);
   }
 
   function logout() {
@@ -52,11 +70,13 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('admin_tenant_slug');
     localStorage.removeItem('admin_user');
     localStorage.removeItem('admin_tenant');
+    localStorage.removeItem('admin_impersonation');
 
     setAccessToken(null);
     setTenantSlug(null);
     setUser(null);
     setTenant(null);
+    setImpersonation(null);
   }
 
   const value = useMemo(
@@ -65,17 +85,16 @@ export function AuthProvider({ children }) {
       tenantSlug,
       user,
       tenant,
+      impersonation,
       isAuthenticated,
       isAdmin,
       login,
+      setImpersonatedSession,
       logout,
     }),
-    [accessToken, tenantSlug, user, tenant, isAuthenticated, isAdmin]
+    [accessToken, tenantSlug, user, tenant, impersonation, isAuthenticated, isAdmin]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
-}
