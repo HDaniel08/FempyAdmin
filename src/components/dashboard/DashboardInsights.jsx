@@ -34,7 +34,7 @@ function getInsights(data) {
   if ((data.dailyQuestions?.pendingAnswers ?? 0) > 10) {
     insights.push({
       type: 'warning',
-      text: 'Magas a fuggoben levo kerdoivek szama, erdemes utananezni a kitolteseknek.',
+      text: 'Magas a függőben lévő kérdőívek száma, érdemes utánanézni a kitöltéseknek.',
     });
   }
 

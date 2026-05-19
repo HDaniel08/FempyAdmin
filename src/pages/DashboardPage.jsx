@@ -102,7 +102,7 @@ export default function DashboardPage() {
     {/* HEADER + FILTER */}
     <div className="dashboard-toolbar">
       <div>
-        <h1>Dashboard</h1>
+        <h1>Áttekintés</h1>
         <p>Gyors áttekintés a szervezet aktuális állapotáról.</p>
       </div>
 
@@ -206,20 +206,20 @@ function DashboardTodos({ data }) {
   const todos = [];
   if ((data.dailyQuestions?.pendingAnswers ?? 0) > 0) {
     todos.push({
-      title: 'Fuggo kerdoivek',
-      detail: `${data.dailyQuestions.pendingAnswers} valasz var kitoltesre.`,
+      title: 'Függő kérdőívek',
+      detail: `${data.dailyQuestions.pendingAnswers} válasz vár kitöltésre.`,
     });
   }
   if ((data.dailyMood?.todayCompletionRate ?? 0) < 60) {
     todos.push({
-      title: 'Mai mood kitoltes',
+      title: 'Mai mood kitöltés',
       detail: `A mai arany ${data.dailyMood.todayCompletionRate}%.`,
     });
   }
   if ((data.users?.inactive ?? 0) > 0) {
     todos.push({
-      title: 'Inaktiv felhasznalok',
-      detail: `${data.users.inactive} inaktiv user van a tenantban.`,
+      title: 'Inaktív felhasználók',
+      detail: `${data.users.inactive} inaktív user van a tenantban.`,
     });
   }
 

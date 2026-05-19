@@ -126,12 +126,12 @@ export default function UsersPage() {
       if (type === 'position') {
         await Promise.all(selectedIds.map((id) => assignUserPosition(id, bulkPositionId || null)));
       }
-      showToast('Bulk muvelet lefutott.', 'success');
+      showToast('Tömeges művelet lefutott.', 'success');
       setSelectedIds([]);
       await loadUsers();
     } catch (err) {
       console.error(err);
-      showToast('A bulk muvelet nem sikerult minden felhasznalora.', 'error');
+      showToast('A tömeges művelet nem sikerült minden felhasználóra.', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -145,7 +145,7 @@ export default function UsersPage() {
       setSupportData(await getUserSupport(user.id));
     } catch (err) {
       console.error(err);
-      showToast('Nem sikerult betolteni a support adatokat.', 'error');
+      showToast('Nem sikerült betölteni a support adatokat.', 'error');
     } finally {
       setSupportLoading(false);
     }
@@ -184,7 +184,7 @@ export default function UsersPage() {
   }
 
   if (loading) {
-    return <TableSkeleton title="Felhasznalok" />;
+    return <TableSkeleton title="Felhasználók" />;
   }
 
   return (
@@ -218,24 +218,24 @@ export default function UsersPage() {
             checked={filteredUsers.length > 0 && filteredUsers.every((user) => selectedIds.includes(user.id))}
             onChange={toggleAllVisible}
           />
-          {selectedIds.length} kijelolve
+          {selectedIds.length} kijelölve
         </label>
         <select value={bulkRole} onChange={(e) => setBulkRole(e.target.value)}>
-          <option value="">Szerepkor modositasa</option>
+          <option value="">Szerepkör módosítása</option>
           <option value="USER">USER</option>
           <option value="LEADER">LEADER</option>
           <option value="ADMIN">ADMIN</option>
         </select>
-        <button className="secondary-button" disabled={!selectedIds.length || !bulkRole || actionLoading} onClick={() => handleBulkAction('role')}>Role mentese</button>
+        <button className="secondary-button" disabled={!selectedIds.length || !bulkRole || actionLoading} onClick={() => handleBulkAction('role')}>Szerepkör mentése</button>
         <select value={bulkPositionId} onChange={(e) => setBulkPositionId(e.target.value)}>
-          <option value="">Nincs pozicio / torles</option>
+          <option value="">Nincs pozíció / törlés</option>
           {positions.map((position) => (
             <option key={position.id} value={position.id}>{position.name}</option>
           ))}
         </select>
-        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('position')}>Pozicio mentese</button>
-        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('activate')}>Aktivalas</button>
-        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('deactivate')}>Deaktivalas</button>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('position')}>Pozíció mentése</button>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('activate')}>Aktiválás</button>
+        <button className="secondary-button" disabled={!selectedIds.length || actionLoading} onClick={() => handleBulkAction('deactivate')}>Deaktiválás</button>
       </div>
 
       {error && <div className="form-error">{error}</div>}
@@ -245,7 +245,7 @@ export default function UsersPage() {
           <thead>
             <tr>
               <th></th>
-              <th>Nev</th>
+              <th>Név</th>
               <th>Email</th>
               <th>Szerepkör</th>
               <th>Pozíció</th>
@@ -424,16 +424,16 @@ function UserSupportDrawer({ user, data, loading, onClose }) {
           <button className="icon-button" onClick={onClose}>x</button>
         </div>
 
-        {loading ? <div className="page-state">Support adatok betoltese...</div> : null}
+        {loading ? <div className="page-state">Support adatok betöltése...</div> : null}
 
         {!loading && data ? (
           <div className="drawer-content">
             <div className="inspector-tabs">
               {[
-                ['overview', 'Attekintes'],
-                ['activity', 'Aktivitas'],
-                ['devices', 'Eszkozok'],
-                ['questions', 'Kerdoivek'],
+                ['overview', 'Áttekintés'],
+                ['activity', 'Aktivitás'],
+                ['devices', 'Eszközök'],
+                ['questions', 'Kérdőívek'],
               ].map(([id, label]) => (
                 <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
                   {label}
@@ -443,17 +443,17 @@ function UserSupportDrawer({ user, data, loading, onClose }) {
 
             {tab === 'overview' ? <section>
               <h3>Alapadatok</h3>
-              <p>Pozicio: {detail.position?.name ?? 'Nincs megadva'}</p>
-              <p>Statusz: {detail.isDeleted ? 'Inaktiv' : 'Aktiv'}</p>
-              <p>Utolso app aktivitas: {formatDate(data.usage?.lastSeenAt)}</p>
-              <p>Osszes app ido: {formatDuration(data.usage?.totalSeconds ?? 0)}</p>
+              <p>Pozíció: {detail.position?.name ?? 'Nincs megadva'}</p>
+              <p>Státusz: {detail.isDeleted ? 'Inaktív' : 'Aktív'}</p>
+              <p>Utolsó app aktivitás: {formatDate(data.usage?.lastSeenAt)}</p>
+              <p>Összes app idő: {formatDuration(data.usage?.totalSeconds ?? 0)}</p>
             </section> : null}
 
             {tab === 'devices' ? <section>
-              <h3>Eszkozok</h3>
+              <h3>Eszközök</h3>
               {(data.devices ?? []).map((device) => (
                 <div className="inspector-list-row compact" key={device.id}>
-                  <strong>{device.deviceInfo?.modelName ?? device.deviceInfo?.platform ?? 'Eszkoz'}</strong>
+                  <strong>{device.deviceInfo?.modelName ?? device.deviceInfo?.platform ?? 'Eszköz'}</strong>
                   <span>{formatDate(device.lastSeenAt ?? device.createdAt)}</span>
                 </div>
               ))}
@@ -461,7 +461,7 @@ function UserSupportDrawer({ user, data, loading, onClose }) {
             </section> : null}
 
             {tab === 'overview' ? <section>
-              <h3>Mood history</h3>
+              <h3>Hangulati előzmények</h3>
               {(data.recentMoods ?? []).map((mood) => (
                 <div className="inspector-list-row compact" key={mood.id}>
                   <strong>{formatDate(mood.date)}</strong>
@@ -471,18 +471,18 @@ function UserSupportDrawer({ user, data, loading, onClose }) {
             </section> : null}
 
             {tab === 'questions' ? <section>
-              <h3>Daily question</h3>
-              <p>Fuggo valaszok: {data.dailyQuestions?.pendingAnswers ?? 0}</p>
+              <h3>Napi kérdés</h3>
+              <p>Függő válaszok: {data.dailyQuestions?.pendingAnswers ?? 0}</p>
               {(data.dailyQuestions?.recentAnswers ?? []).slice(0, 5).map((answer) => (
                 <div className="inspector-list-row" key={answer.id}>
-                  <strong>{answer.question?.question ?? 'Kerdes'}</strong>
-                  <span>{answer.filledAt ? 'Kitoltve' : 'Fuggoben'} · {formatDate(answer.createdAt)}</span>
+                  <strong>{answer.question?.question ?? 'Kérdés'}</strong>
+                  <span>{answer.filledAt ? 'Kitöltve' : 'Függőben'} · {formatDate(answer.createdAt)}</span>
                 </div>
               ))}
             </section> : null}
 
             {tab === 'activity' ? <section>
-              <h3>Activity timeline</h3>
+              <h3>Aktivitási idővonal</h3>
               {(data.activity ?? []).map((item) => (
                 <div className="inspector-list-row" key={item.id}>
                   <strong>{item.event}</strong>
@@ -503,7 +503,7 @@ function TableSkeleton({ title }) {
       <div className="page-header">
         <div>
           <h1>{title}</h1>
-          <p>Adatok betoltese...</p>
+          <p>Adatok betöltése...</p>
         </div>
       </div>
       <div className="skeleton-line wide" />

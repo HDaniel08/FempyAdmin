@@ -10,7 +10,7 @@ import {
 import { useAuth } from '../context/authStore';
 
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Áttekintés', icon: LayoutDashboard },
   { to: '/users', label: 'Felhasználók', icon: Users },
   { to: '/organization', label: 'Szervezet', icon: Building2 },
   { to: '/settings', label: 'Beállítások', icon: Settings },

@@ -176,7 +176,7 @@ async function confirmDeletePosition() {
     console.error(err);
 
     showToast(
-        'Nem sikerült törölni. Lehet, hogy van hozzárendelt user.',
+        'Nem sikerült törölni. Lehet, hogy van hozzárendelt felhasználó.',
       'error'
     );
   } finally {
@@ -298,7 +298,7 @@ async function confirmDeletePosition() {
             ))}
 
             {positions.length === 0 && (
-              <div className="empty-table">Meg nincs pozicio. Hozd letre az elso szervezeti egyseget a bal oldali formmal.</div>
+              <div className="empty-table">Még nincs pozíció. Hozd létre az első szervezeti egységet a bal oldali űrlappal.</div>
             )}
           </div>
         </section>

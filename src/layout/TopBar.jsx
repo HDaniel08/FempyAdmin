@@ -23,7 +23,7 @@ export default function Topbar() {
   return (
     <header className="topbar">
       <div>
-        <h2>{tenant?.name || 'Admin felulet'}</h2>
+        <h2>{tenant?.name || 'Admin felület'}</h2>
         <p>
           {user?.firstName} {user?.lastName} · {user?.role}
         </p>
@@ -40,7 +40,7 @@ export default function Topbar() {
         </button>
       ) : (
         <button className="ghost-button" onClick={logout}>
-          Kijelentkezes
+          Kijelentkezés
         </button>
       )}
     </header>
