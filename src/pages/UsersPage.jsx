@@ -250,6 +250,7 @@ export default function UsersPage() {
               <th>Szerepkör</th>
               <th>Pozíció</th>
               <th>Státusz</th>
+              <th>Jelszó</th>
               <th>Művelet</th>
             </tr>
           </thead>
@@ -294,6 +295,14 @@ export default function UsersPage() {
                 </td>
 
                 <td>
+                  {user.mustChangePassword ? (
+                    <span className="status-pill warning">Csere szükséges</span>
+                  ) : (
+                    <span className="status-pill active">Rendben</span>
+                  )}
+                </td>
+
+                <td>
                   <div className="table-actions">
                     <button
                       className="table-action-button"
@@ -324,7 +333,7 @@ export default function UsersPage() {
 
             {filteredUsers.length === 0 && (
               <tr>
-                <td colSpan="7" className="empty-table">
+                <td colSpan="8" className="empty-table">
                   Nincs megjeleníthető felhasználó.
                 </td>
               </tr>

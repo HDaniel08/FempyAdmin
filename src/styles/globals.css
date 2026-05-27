@@ -603,6 +603,11 @@ button {
   background: rgba(155, 28, 28, 0.1);
 }
 
+.status-pill.warning {
+  color: #8a5b00;
+  background: rgba(245, 166, 35, 0.16);
+}
+
 .table-action-button {
   border: 1px solid var(--border);
   background: white;

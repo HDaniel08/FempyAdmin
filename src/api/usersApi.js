@@ -22,6 +22,11 @@ export async function updateUser(id, data) {
   return res.data;
 }
 
+export async function setUserPassword(id, data) {
+  const res = await http.patch(`/admin/users/${id}/password`, data);
+  return res.data;
+}
+
 export async function deactivateUser(id) {
   const res = await http.patch(`/admin/users/${id}/deactivate`);
   return res.data;

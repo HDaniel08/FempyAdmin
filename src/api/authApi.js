@@ -10,3 +10,8 @@ export async function loginGlobal({ email, password }) {
 
   return res.data;
 }
+
+export async function changeMyPassword(data) {
+  const res = await http.patch('/users/me/password', data);
+  return res.data;
+}

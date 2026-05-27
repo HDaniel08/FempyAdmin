@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { updateUser } from '../../api/usersApi';
+import { useEffect, useState } from 'react';
+import { setUserPassword, updateUser } from '../../api/usersApi';
 import { useToast } from '../../components/ui/toastContext';
 
 function userToForm(user) {
@@ -8,6 +8,9 @@ function userToForm(user) {
     lastName: user?.lastName ?? '',
     email: user?.email ?? '',
     role: user?.role ?? 'USER',
+    newPassword: '',
+    confirmPassword: '',
+    mustChangePassword: true,
   };
 }
 
@@ -17,6 +20,13 @@ export default function UserEditModal({ open, user, onClose, onUpdated }) {
   const [error, setError] = useState('');
 
   const { showToast } = useToast();
+
+  useEffect(() => {
+    if (open && user) {
+      setForm(userToForm(user));
+      setError('');
+    }
+  }, [open, user]);
 
   if (!open || !user) return null;
 
@@ -39,6 +49,19 @@ export default function UserEditModal({ open, user, onClose, onUpdated }) {
         email: form.email.trim(),
         role: form.role,
       });
+
+      if (form.newPassword) {
+        if (form.newPassword.length < 8) {
+          throw new Error('Az új jelszó legalább 8 karakter legyen.');
+        }
+        if (form.newPassword !== form.confirmPassword) {
+          throw new Error('A két jelszó nem egyezik.');
+        }
+        await setUserPassword(user.id, {
+          newPassword: form.newPassword,
+          mustChangePassword: form.mustChangePassword,
+        });
+      }
 
       onUpdated?.();
       showToast('Felhasználó módosítva.', 'success');
@@ -110,6 +133,42 @@ export default function UserEditModal({ open, user, onClose, onUpdated }) {
               <option value="LEADER">LEADER</option>
               <option value="ADMIN">ADMIN</option>
             </select>
+          </label>
+
+          <div className="form-divider" />
+
+          <div className="form-grid two">
+            <label>
+              Új jelszó
+              <input
+                type="password"
+                value={form.newPassword}
+                onChange={(e) => updateField('newPassword', e.target.value)}
+                minLength={8}
+                placeholder="Csak akkor töltsd ki, ha módosítod"
+              />
+            </label>
+
+            <label>
+              Új jelszó még egyszer
+              <input
+                type="password"
+                value={form.confirmPassword}
+                onChange={(e) => updateField('confirmPassword', e.target.value)}
+                minLength={8}
+              />
+            </label>
+          </div>
+
+          <label className="inline-check">
+            <input
+              type="checkbox"
+              checked={form.mustChangePassword}
+              onChange={(e) =>
+                updateField('mustChangePassword', e.target.checked)
+              }
+            />
+            Kötelező jelszócsere a következő belépéskor
           </label>
 
           {error && <div className="form-error">{error}</div>}

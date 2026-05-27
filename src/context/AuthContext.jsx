@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { loginGlobal } from '../api/authApi';
+import { changeMyPassword, loginGlobal } from '../api/authApi';
 import { AuthContext } from './authStore';
 
 export function AuthProvider({ children }) {
@@ -65,6 +65,19 @@ export function AuthProvider({ children }) {
     setImpersonation(data.impersonation);
   }
 
+  async function changePassword(input) {
+    const updated = await changeMyPassword(input);
+    const nextUser = {
+      ...(user ?? {}),
+      ...updated,
+      mustChangePassword: false,
+    };
+
+    localStorage.setItem('admin_user', JSON.stringify(nextUser));
+    setUser(nextUser);
+    return updated;
+  }
+
   function logout() {
     localStorage.removeItem('admin_access_token');
     localStorage.removeItem('admin_tenant_slug');
@@ -89,12 +102,106 @@ export function AuthProvider({ children }) {
       isAuthenticated,
       isAdmin,
       login,
+      changePassword,
       setImpersonatedSession,
       logout,
     }),
     [accessToken, tenantSlug, user, tenant, impersonation, isAuthenticated, isAdmin]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {isAuthenticated && user?.mustChangePassword ? (
+        <ForcedPasswordModal onSubmit={changePassword} />
+      ) : null}
+    </AuthContext.Provider>
+  );
+}
+
+function ForcedPasswordModal({ onSubmit }) {
+  const [form, setForm] = useState({
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  function updateField(key, value) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+
+    if (form.newPassword.length < 8) {
+      setError('Az új jelszó legalább 8 karakter legyen.');
+      return;
+    }
+
+    if (form.newPassword !== form.confirmPassword) {
+      setError('A két jelszó nem egyezik.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSubmit({ newPassword: form.newPassword });
+    } catch (err) {
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Nem sikerült módosítani a jelszót.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop">
+      <section className="modal-card">
+        <div className="modal-header">
+          <div>
+            <h2>Állítsd be a jelszavad</h2>
+            <p>Az első belépés előtt kérlek, adj meg egy saját jelszót.</p>
+          </div>
+        </div>
+
+        <form className="modal-form" onSubmit={handleSubmit}>
+          <label>
+            Új jelszó
+            <input
+              type="password"
+              value={form.newPassword}
+              onChange={(e) => updateField('newPassword', e.target.value)}
+              minLength={8}
+              required
+              autoFocus
+            />
+          </label>
+          <label>
+            Új jelszó még egyszer
+            <input
+              type="password"
+              value={form.confirmPassword}
+              onChange={(e) => updateField('confirmPassword', e.target.value)}
+              minLength={8}
+              required
+            />
+          </label>
+
+          {error ? <div className="form-error">{error}</div> : null}
+
+          <div className="modal-actions">
+            <button type="submit" className="primary-button" disabled={saving}>
+              {saving ? 'Mentés...' : 'Jelszó beállítása'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
 }
 
