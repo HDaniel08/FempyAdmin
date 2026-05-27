@@ -140,6 +140,21 @@ export async function getContentTopics() {
   return res.data;
 }
 
+export async function createContentTopic(payload) {
+  const res = await http.post("/super-admin/content/topics", payload);
+  return res.data;
+}
+
+export async function updateContentTopic(id, payload) {
+  const res = await http.patch(`/super-admin/content/topics/${id}`, payload);
+  return res.data;
+}
+
+export async function archiveContentTopic(id) {
+  const res = await http.patch(`/super-admin/content/topics/${id}/archive`);
+  return res.data;
+}
+
 export async function getContentItems(params = {}) {
   const res = await http.get("/super-admin/content/items", { params });
   return res.data;

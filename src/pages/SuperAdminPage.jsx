@@ -3,7 +3,9 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   createPlatformTenant,
   archiveContentItem,
+  archiveContentTopic,
   createContentItem,
+  createContentTopic,
   deleteContentItem,
   exportTenantActivityCsv,
   getContentItems,
@@ -25,6 +27,7 @@ import {
   startDailyQuestionCampaign,
   startTenantImpersonation,
   updateContentItem,
+  updateContentTopic,
   updateDailyQuestionCampaignSchedule,
   updateTenantAppAccess,
   updateTenantInspectorUser,
@@ -71,6 +74,14 @@ const emptyContentForm = {
   status: "published",
   language: "hu",
   sortOrder: 100,
+};
+
+const emptyContentTopicForm = {
+  id: null,
+  name: "",
+  slug: "",
+  description: "",
+  isActive: true,
 };
 
 function formatDate(value) {
@@ -153,6 +164,9 @@ export default function SuperAdminPage({ view = "inspector" }) {
   const [contentTopics, setContentTopics] = useState([]);
   const [contentSurfaces, setContentSurfaces] = useState([]);
   const [contentForm, setContentForm] = useState(emptyContentForm);
+  const [contentTopicForm, setContentTopicForm] = useState(
+    emptyContentTopicForm,
+  );
   const [contentFilter, setContentFilter] = useState({
     surfaceKey: "leadership_self",
     status: "",
@@ -491,6 +505,44 @@ export default function SuperAdminPage({ view = "inspector" }) {
     await loadContent();
   }
 
+  async function handleSubmitContentTopic(e) {
+    e.preventDefault();
+    const payload = {
+      name: contentTopicForm.name,
+      slug: contentTopicForm.slug || undefined,
+      description: contentTopicForm.description || null,
+      isActive: contentTopicForm.isActive,
+    };
+
+    if (contentTopicForm.id) {
+      await updateContentTopic(contentTopicForm.id, payload);
+      setMessage("Témakör frissítve.");
+    } else {
+      await createContentTopic(payload);
+      setMessage("Témakör létrehozva.");
+    }
+
+    setContentTopicForm(emptyContentTopicForm);
+    await loadContent();
+  }
+
+  function handleEditContentTopic(topic) {
+    setContentTopicForm({
+      id: topic.id,
+      name: topic.name ?? "",
+      slug: topic.slug ?? "",
+      description: topic.description ?? "",
+      isActive: topic.isActive !== false,
+    });
+  }
+
+  async function handleArchiveContentTopic(id) {
+    await archiveContentTopic(id);
+    setMessage("Témakör archiválva.");
+    setContentTopicForm(emptyContentTopicForm);
+    await loadContent();
+  }
+
   function handleEditContent(item) {
     setContentForm({
       id: item.id,
@@ -519,7 +571,7 @@ export default function SuperAdminPage({ view = "inspector" }) {
 
   async function handleDeleteContent(id) {
     await deleteContentItem(id);
-    setMessage("Kontent törölve.");
+    setMessage("Kontent archiválva.");
     await loadContent();
   }
 
@@ -646,9 +698,14 @@ export default function SuperAdminPage({ view = "inspector" }) {
               surfaces={contentSurfaces}
               form={contentForm}
               setForm={setContentForm}
+              topicForm={contentTopicForm}
+              setTopicForm={setContentTopicForm}
               filter={contentFilter}
               onFilterChange={handleContentFilterChange}
               onSubmit={handleSubmitContent}
+              onTopicSubmit={handleSubmitContentTopic}
+              onTopicEdit={handleEditContentTopic}
+              onTopicArchive={handleArchiveContentTopic}
               onEdit={handleEditContent}
               onArchive={handleArchiveContent}
               onDelete={handleDeleteContent}
@@ -1531,6 +1588,451 @@ function AuditPage({ rows, tenants, filters, onFilterChange }) {
 }
 
 function ContentManager({
+  items,
+  topics,
+  surfaces,
+  form,
+  setForm,
+  topicForm,
+  setTopicForm,
+  filter,
+  onFilterChange,
+  onSubmit,
+  onTopicSubmit,
+  onTopicEdit,
+  onTopicArchive,
+  onEdit,
+  onArchive,
+  onDelete,
+}) {
+  const [previewItem, setPreviewItem] = useState(null);
+
+  function updateForm(key, value) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function updateTopicForm(key, value) {
+    setTopicForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  const activeTopics = topics.filter((topic) => topic.isActive !== false);
+
+  return (
+    <div className="dashboard-section content-manager">
+      <div className="page-header">
+        <div>
+          <h1>Tartalmak</h1>
+          <p>
+            Témakörök külön kezelése, meglévő tartalmak előnézete és archiválása.
+          </p>
+        </div>
+      </div>
+
+      <section className="content-admin-section">
+        <div className="section-heading">
+          <div>
+            <h2>Témakörök</h2>
+            <p>Új témakör külön mentéssel, meglévők szerkesztése és soft delete-je.</p>
+          </div>
+        </div>
+
+        <form className="modal-form content-topic-form" onSubmit={onTopicSubmit}>
+          <div className="form-grid three">
+            <label>
+              Témakör neve
+              <input
+                value={topicForm.name}
+                onChange={(e) => updateTopicForm("name", e.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Slug
+              <input
+                value={topicForm.slug}
+                onChange={(e) => updateTopicForm("slug", e.target.value)}
+                placeholder="automatikus"
+              />
+            </label>
+            <label>
+              Állapot
+              <select
+                value={topicForm.isActive ? "active" : "archived"}
+                onChange={(e) =>
+                  updateTopicForm("isActive", e.target.value === "active")
+                }
+              >
+                <option value="active">Aktív</option>
+                <option value="archived">Archivált</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Leírás
+            <textarea
+              value={topicForm.description}
+              onChange={(e) => updateTopicForm("description", e.target.value)}
+            />
+          </label>
+          <div className="modal-actions">
+            {topicForm.id ? (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setTopicForm(emptyContentTopicForm)}
+              >
+                Mégse
+              </button>
+            ) : null}
+            <button className="primary-button">
+              {topicForm.id ? "Témakör mentése" : "Témakör létrehozása"}
+            </button>
+          </div>
+        </form>
+
+        <div className="topic-list">
+          {topics.map((topic) => (
+            <div
+              className={`topic-row ${topic.isActive === false ? "is-archived" : ""}`}
+              key={topic.id}
+            >
+              <div>
+                <strong>{topic.name}</strong>
+                <small>
+                  {topic.slug} · {topic._count?.items ?? 0} tartalom
+                </small>
+              </div>
+              <span
+                className={`status-pill ${topic.isActive === false ? "inactive" : "active"}`}
+              >
+                {topic.isActive === false ? "archivált" : "aktív"}
+              </span>
+              <div className="table-actions">
+                <button
+                  className="table-action-button"
+                  onClick={() => onTopicEdit(topic)}
+                >
+                  Szerkesztés
+                </button>
+                <button
+                  className="table-action-button danger"
+                  onClick={() => onTopicArchive(topic.id)}
+                  disabled={topic.isActive === false}
+                >
+                  Soft delete
+                </button>
+              </div>
+            </div>
+          ))}
+          {!topics.length ? <div className="page-state">Nincs témakör.</div> : null}
+        </div>
+      </section>
+
+      <section className="content-admin-section content-admin-section-disabled">
+        <div className="section-heading">
+          <div>
+            <h2>Új tartalom</h2>
+            <p>A tartalomfelvétel jelenleg inaktív, a meglévő tartalmak alább kezelhetők.</p>
+          </div>
+          <span className="status-pill inactive">inaktív</span>
+        </div>
+
+        <form className="modal-form content-form" onSubmit={onSubmit}>
+          <div className="form-grid three">
+            <label>
+              Felület
+              <select
+                value={form.surfaceKey}
+                onChange={(e) => updateForm("surfaceKey", e.target.value)}
+                disabled={!form.id}
+              >
+                {surfaces.map((surface) => (
+                  <option key={surface.id} value={surface.key}>
+                    {surface.name}
+                  </option>
+                ))}
+                {!surfaces.length ? (
+                  <option value="leadership_self">Leadership Self</option>
+                ) : null}
+              </select>
+            </label>
+            <label>
+              Típus
+              <select
+                value={form.type}
+                onChange={(e) => updateForm("type", e.target.value)}
+                disabled={!form.id}
+              >
+                <option value="video">Videó</option>
+                <option value="article">Cikk</option>
+              </select>
+            </label>
+            <label>
+              Státusz
+              <select
+                value={form.status}
+                onChange={(e) => updateForm("status", e.target.value)}
+                disabled={!form.id}
+              >
+                <option value="published">Publikált</option>
+                <option value="draft">Piszkozat</option>
+                <option value="archived">Archivált</option>
+              </select>
+            </label>
+            <label>
+              Cím
+              <input
+                value={form.title}
+                onChange={(e) => updateForm("title", e.target.value)}
+                required
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              Forrás
+              <input
+                value={form.source}
+                onChange={(e) => updateForm("source", e.target.value)}
+                required
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              Idő percben
+              <input
+                type="number"
+                min="1"
+                value={form.duration}
+                onChange={(e) => updateForm("duration", e.target.value)}
+                required
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              URL
+              <input
+                value={form.url}
+                onChange={(e) => updateForm("url", e.target.value)}
+                required
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              Thumbnail URL
+              <input
+                value={form.thumbnail}
+                onChange={(e) => updateForm("thumbnail", e.target.value)}
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              Sorrend
+              <input
+                type="number"
+                value={form.sortOrder}
+                onChange={(e) => updateForm("sortOrder", e.target.value)}
+                disabled={!form.id}
+              />
+            </label>
+            <label>
+              Témakör
+              <select
+                value={form.topicId}
+                onChange={(e) => updateForm("topicId", e.target.value)}
+                disabled={!form.id}
+              >
+                <option value="">Témakör nélkül</option>
+                {activeTopics.map((topic) => (
+                  <option key={topic.id} value={topic.id}>
+                    {topic.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Leírás
+            <textarea
+              value={form.description}
+              onChange={(e) => updateForm("description", e.target.value)}
+              required
+              disabled={!form.id}
+            />
+          </label>
+          <div className="modal-actions">
+            {form.id ? (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setForm(emptyContentForm)}
+              >
+                Mégse
+              </button>
+            ) : null}
+            <button className="primary-button" disabled={!form.id}>
+              {form.id ? "Kontent mentése" : "Tartalomfelvétel inaktív"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div className="table-card">
+        <div className="content-list-toolbar">
+          <div>
+            <h2>Meglévő tartalmak</h2>
+            <p>Listás áttekintés, előnézet, szerkesztés és soft delete.</p>
+          </div>
+          <div className="inspector-actions">
+            <select
+              value={filter.surfaceKey}
+              onChange={(e) =>
+                onFilterChange({ ...filter, surfaceKey: e.target.value })
+              }
+            >
+              <option value="">Minden felület</option>
+              {surfaces.map((surface) => (
+                <option key={surface.id} value={surface.key}>
+                  {surface.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filter.status}
+              onChange={(e) =>
+                onFilterChange({ ...filter, status: e.target.value })
+              }
+            >
+              <option value="">Minden státusz</option>
+              <option value="published">Publikált</option>
+              <option value="draft">Piszkozat</option>
+              <option value="archived">Archivált</option>
+            </select>
+            <select
+              value={filter.type}
+              onChange={(e) =>
+                onFilterChange({ ...filter, type: e.target.value })
+              }
+            >
+              <option value="">Minden típus</option>
+              <option value="video">Videó</option>
+              <option value="article">Cikk</option>
+            </select>
+          </div>
+        </div>
+
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Cím</th>
+              <th>Felület</th>
+              <th>Témakör</th>
+              <th>Típus</th>
+              <th>Státusz</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <strong>{item.title}</strong>
+                  <small>
+                    {item.source} · {item.duration} perc
+                  </small>
+                </td>
+                <td>{item.surface?.name}</td>
+                <td>{item.topic?.name ?? "-"}</td>
+                <td>{item.type}</td>
+                <td>
+                  <span
+                    className={`status-pill ${item.status === "published" ? "active" : "inactive"}`}
+                  >
+                    {item.status}
+                  </span>
+                </td>
+                <td>
+                  <div className="table-actions">
+                    <button
+                      className="table-action-button"
+                      onClick={() => setPreviewItem(item)}
+                    >
+                      Előnézet
+                    </button>
+                    <button
+                      className="table-action-button"
+                      onClick={() => onEdit(item)}
+                    >
+                      Szerkesztés
+                    </button>
+                    <button
+                      className="table-action-button"
+                      onClick={() => onArchive(item.id)}
+                      disabled={item.status === "archived"}
+                    >
+                      Archív
+                    </button>
+                    <button
+                      className="table-action-button danger"
+                      onClick={() => onDelete(item.id)}
+                      disabled={item.status === "archived"}
+                    >
+                      Soft delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!items.length ? (
+              <tr>
+                <td className="empty-table" colSpan="6">
+                  Nincs kontent.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+
+      {previewItem ? (
+        <div className="modal-backdrop" onClick={() => setPreviewItem(null)}>
+          <div
+            className="modal-card content-preview"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="section-heading">
+              <div>
+                <h2>{previewItem.title}</h2>
+                <p>
+                  {previewItem.source} · {previewItem.type} ·{" "}
+                  {previewItem.duration} perc
+                </p>
+              </div>
+              <button
+                className="secondary-button"
+                onClick={() => setPreviewItem(null)}
+              >
+                Bezárás
+              </button>
+            </div>
+            {previewItem.thumbnail ? (
+              <img
+                className="content-preview-image"
+                src={previewItem.thumbnail}
+                alt=""
+              />
+            ) : null}
+            <p>{previewItem.description}</p>
+            <a href={previewItem.url} target="_blank" rel="noreferrer">
+              {previewItem.url}
+            </a>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LegacyContentManager({
   items,
   topics,
   surfaces,
