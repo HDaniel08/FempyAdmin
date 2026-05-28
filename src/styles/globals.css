@@ -438,6 +438,63 @@ button {
   background: transparent;
 }
 
+.redis-health-panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--primary-50);
+}
+
+.redis-health-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.redis-health-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.redis-health-header p {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.redis-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.redis-health-grid > div {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid rgba(190, 207, 227, 0.75);
+}
+
+.redis-health-grid span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.redis-health-grid strong {
+  overflow-wrap: anywhere;
+  color: var(--text-dark);
+}
+
+.redis-health-error {
+  margin: 0;
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

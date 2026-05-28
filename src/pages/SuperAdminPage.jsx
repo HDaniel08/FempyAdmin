@@ -15,6 +15,7 @@ import {
   getPlatformAudit,
   getPlatformCampaigns,
   getPlatformTenants,
+  getRedisHealth,
   getSuperAdminDashboard,
   getTenantActivity,
   getTenantActivityAlerts,
@@ -205,6 +206,8 @@ export default function SuperAdminPage({ view = "inspector" }) {
     campaignKey: "",
   });
   const [preview, setPreview] = useState(null);
+  const [redisHealth, setRedisHealth] = useState(null);
+  const [redisChecking, setRedisChecking] = useState(false);
   const [testEmail, setTestEmail] = useState({
     email: user?.email ?? "",
     name: user?.name ?? "",
@@ -577,6 +580,25 @@ export default function SuperAdminPage({ view = "inspector" }) {
 
   async function handlePreviewPush() {
     setPreview(await previewPlatformPush(filters));
+  }
+
+  async function handleCheckRedis() {
+    setRedisChecking(true);
+    try {
+      setRedisHealth(await getRedisHealth());
+    } catch (err) {
+      setRedisHealth({
+        ok: false,
+        error: {
+          message:
+            err?.response?.data?.message ||
+            err?.message ||
+            "Redis ellenőrzés sikertelen.",
+        },
+      });
+    } finally {
+      setRedisChecking(false);
+    }
   }
 
   async function handleSendPush(e) {
@@ -1024,6 +1046,11 @@ export default function SuperAdminPage({ view = "inspector" }) {
           {view === "push" ? (
             <div className="dashboard-section">
               <h1>Push küldés</h1>
+              <RedisHealthPanel
+                health={redisHealth}
+                checking={redisChecking}
+                onCheck={handleCheckRedis}
+              />
               <form className="modal-form" onSubmit={handleSendPush}>
                 <label>
                   Cím
@@ -1280,6 +1307,74 @@ export default function SuperAdminPage({ view = "inspector" }) {
         </div>
       ) : null}
     </main>
+  );
+}
+
+function RedisHealthPanel({ health, checking, onCheck }) {
+  const connection = health?.connection;
+  const statusClass = health?.ok ? "active" : health ? "inactive" : "warning";
+  const statusText = health?.ok ? "PONG" : health ? "Hiba" : "Nincs ellenőrizve";
+
+  return (
+    <section className="redis-health-panel">
+      <div className="redis-health-header">
+        <div>
+          <h2>Redis / BullMQ kapcsolat</h2>
+          <p>
+            Az ütemezett háttérmunkákhoz és queue feldolgozáshoz használt Redis
+            kapcsolat gyors ellenőrzése.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={onCheck}
+          disabled={checking}
+        >
+          {checking ? "Ellenőrzés..." : "Redis teszt"}
+        </button>
+      </div>
+
+      <div className="redis-health-grid">
+        <div>
+          <span>Állapot</span>
+          <strong>
+            <span className={`status-pill ${statusClass}`}>{statusText}</span>
+          </strong>
+        </div>
+        <div>
+          <span>Forrás</span>
+          <strong>{connection?.source ?? "-"}</strong>
+        </div>
+        <div>
+          <span>Host</span>
+          <strong>{connection?.host ?? "-"}</strong>
+        </div>
+        <div>
+          <span>Port</span>
+          <strong>{connection?.port ?? "-"}</strong>
+        </div>
+        <div>
+          <span>Family</span>
+          <strong>{connection?.family ?? "-"}</strong>
+        </div>
+        <div>
+          <span>TLS</span>
+          <strong>{connection ? (connection.tls ? "igen" : "nem") : "-"}</strong>
+        </div>
+        <div>
+          <span>Idő</span>
+          <strong>{health?.durationMs ? `${health.durationMs} ms` : "-"}</strong>
+        </div>
+      </div>
+
+      {health?.error ? (
+        <div className="form-error redis-health-error">
+          {health.error.code ? `${health.error.code}: ` : ""}
+          {health.error.message}
+        </div>
+      ) : null}
+    </section>
   );
 }
 

@@ -130,6 +130,11 @@ export async function cleanupActivityRetention(payload = {}) {
   return res.data;
 }
 
+export async function getRedisHealth() {
+  const res = await http.get("/super-admin/redis/health");
+  return res.data;
+}
+
 export async function getContentSurfaces() {
   const res = await http.get("/super-admin/content/surfaces");
   return res.data;
