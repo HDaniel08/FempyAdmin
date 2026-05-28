@@ -15,6 +15,7 @@ import {
   getPlatformAudit,
   getPlatformCampaigns,
   getPlatformTenants,
+  getBullmqTestStatus,
   getRedisHealth,
   getSuperAdminDashboard,
   getTenantActivity,
@@ -27,6 +28,7 @@ import {
   sendSuperAdminTestEmail,
   startDailyQuestionCampaign,
   startTenantImpersonation,
+  triggerBullmqTest,
   updateContentItem,
   updateContentTopic,
   updateDailyQuestionCampaignSchedule,
@@ -208,6 +210,8 @@ export default function SuperAdminPage({ view = "inspector" }) {
   const [preview, setPreview] = useState(null);
   const [redisHealth, setRedisHealth] = useState(null);
   const [redisChecking, setRedisChecking] = useState(false);
+  const [bullmqTest, setBullmqTest] = useState(null);
+  const [bullmqTesting, setBullmqTesting] = useState(false);
   const [testEmail, setTestEmail] = useState({
     email: user?.email ?? "",
     name: user?.name ?? "",
@@ -598,6 +602,44 @@ export default function SuperAdminPage({ view = "inspector" }) {
       });
     } finally {
       setRedisChecking(false);
+    }
+  }
+
+  async function handleBullmqTest() {
+    setBullmqTesting(true);
+    try {
+      const result = await triggerBullmqTest({ delayMs: 5000 });
+      setBullmqTest({ ...result, status: result.job });
+
+      window.setTimeout(async () => {
+        try {
+          const status = await getBullmqTestStatus(result.job.id);
+          setBullmqTest((prev) =>
+            prev?.job?.id === result.job.id ? { ...prev, status } : prev,
+          );
+        } catch (err) {
+          setBullmqTest((prev) =>
+            prev?.job?.id === result.job.id
+              ? {
+                  ...prev,
+                  statusError:
+                    err?.response?.data?.message ||
+                    err?.message ||
+                    "BullMQ státusz lekérése sikertelen.",
+                }
+              : prev,
+          );
+        }
+      }, 7000);
+    } catch (err) {
+      setBullmqTest({
+        error:
+          err?.response?.data?.message ||
+          err?.message ||
+          "BullMQ teszt indítása sikertelen.",
+      });
+    } finally {
+      setBullmqTesting(false);
     }
   }
 
@@ -1049,7 +1091,10 @@ export default function SuperAdminPage({ view = "inspector" }) {
               <RedisHealthPanel
                 health={redisHealth}
                 checking={redisChecking}
+                bullmqTest={bullmqTest}
+                bullmqTesting={bullmqTesting}
                 onCheck={handleCheckRedis}
+                onBullmqTest={handleBullmqTest}
               />
               <form className="modal-form" onSubmit={handleSendPush}>
                 <label>
@@ -1310,10 +1355,26 @@ export default function SuperAdminPage({ view = "inspector" }) {
   );
 }
 
-function RedisHealthPanel({ health, checking, onCheck }) {
+function RedisHealthPanel({
+  health,
+  checking,
+  bullmqTest,
+  bullmqTesting,
+  onCheck,
+  onBullmqTest,
+}) {
   const connection = health?.connection;
   const statusClass = health?.ok ? "active" : health ? "inactive" : "warning";
   const statusText = health?.ok ? "PONG" : health ? "Hiba" : "Nincs ellenőrizve";
+  const bullmqStatus = bullmqTest?.status?.status;
+  const bullmqStatusClass =
+    bullmqStatus === "sent"
+      ? "active"
+      : bullmqStatus === "failed"
+        ? "inactive"
+        : bullmqStatus
+          ? "warning"
+          : "warning";
 
   return (
     <section className="redis-health-panel">
@@ -1332,6 +1393,14 @@ function RedisHealthPanel({ health, checking, onCheck }) {
           disabled={checking}
         >
           {checking ? "Ellenőrzés..." : "Redis teszt"}
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={onBullmqTest}
+          disabled={bullmqTesting || !health?.ok}
+        >
+          {bullmqTesting ? "Ütemezés..." : "BullMQ ütemezés teszt"}
         </button>
       </div>
 
@@ -1372,6 +1441,42 @@ function RedisHealthPanel({ health, checking, onCheck }) {
         <div className="form-error redis-health-error">
           {health.error.code ? `${health.error.code}: ` : ""}
           {health.error.message}
+        </div>
+      ) : null}
+
+      {bullmqTest ? (
+        <div className="bullmq-test-result">
+          <div>
+            <span>BullMQ teszt</span>
+            <strong>
+              {bullmqTest.error ? (
+                <span className="status-pill inactive">Hiba</span>
+              ) : (
+                <span className={`status-pill ${bullmqStatusClass}`}>
+                  {bullmqStatus ?? "ütemezve"}
+                </span>
+              )}
+            </strong>
+          </div>
+          <div>
+            <span>Job ID</span>
+            <strong>{bullmqTest.job?.id ?? "-"}</strong>
+          </div>
+          <div>
+            <span>Tenant</span>
+            <strong>{bullmqTest.tenant?.name ?? "-"}</strong>
+          </div>
+          <div>
+            <span>Feldolgozva</span>
+            <strong>{formatDate(bullmqTest.status?.processedAt)}</strong>
+          </div>
+          {bullmqTest.error || bullmqTest.statusError || bullmqTest.status?.errorMessage ? (
+            <div className="form-error redis-health-error">
+              {bullmqTest.error ||
+                bullmqTest.statusError ||
+                bullmqTest.status?.errorMessage}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>

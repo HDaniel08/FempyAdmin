@@ -135,6 +135,16 @@ export async function getRedisHealth() {
   return res.data;
 }
 
+export async function triggerBullmqTest(payload = {}) {
+  const res = await http.post("/super-admin/redis/bullmq-test", payload);
+  return res.data;
+}
+
+export async function getBullmqTestStatus(jobId) {
+  const res = await http.get(`/super-admin/redis/bullmq-test/${jobId}`);
+  return res.data;
+}
+
 export async function getContentSurfaces() {
   const res = await http.get("/super-admin/content/surfaces");
   return res.data;
