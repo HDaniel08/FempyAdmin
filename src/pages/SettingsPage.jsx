@@ -1,8 +1,44 @@
 // src/pages/SettingsPage.jsx
 
 import { useEffect, useState } from 'react';
+import { CalendarDays, Clock3 } from 'lucide-react';
 import { getSettings, updateSettings } from '../api/settingsApi';
 import { useToast } from '../components/ui/toastContext';
+
+const weekDays = [
+  { day: 'monday', label: 'Hétfő' },
+  { day: 'tuesday', label: 'Kedd' },
+  { day: 'wednesday', label: 'Szerda' },
+  { day: 'thursday', label: 'Csütörtök' },
+  { day: 'friday', label: 'Péntek' },
+  { day: 'saturday', label: 'Szombat' },
+  { day: 'sunday', label: 'Vasárnap' },
+];
+
+function createDefaultWorkDays() {
+  return weekDays.map(({ day }, index) => ({
+    day,
+    isRestDay: index > 4,
+    start: index > 4 ? '' : '08:00',
+    end: index > 4 ? '' : '16:00',
+  }));
+}
+
+function normalizeWorkDays(value) {
+  if (!Array.isArray(value)) return createDefaultWorkDays();
+
+  return createDefaultWorkDays().map((fallback) => {
+    const saved = value.find((item) => item?.day === fallback.day);
+    if (!saved) return fallback;
+
+    return {
+      day: fallback.day,
+      isRestDay: saved.isRestDay === true,
+      start: saved.start || fallback.start || '08:00',
+      end: saved.end || fallback.end || '16:00',
+    };
+  });
+}
 
 const initialForm = {
   orgName: '',
@@ -13,6 +49,7 @@ const initialForm = {
   notifyEmail: false,
   notifyPush: false,
   notifyWorkdayOnly: false,
+  workDays: createDefaultWorkDays(),
   defaultLang: 'hu',
   themeMode: 'light',
   timeZone: 'Europe/Budapest',
@@ -25,7 +62,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-const { showToast } = useToast();
+  const { showToast } = useToast();
   useEffect(() => {
     loadSettings();
   }, []);
@@ -38,6 +75,7 @@ const { showToast } = useToast();
       setForm({
         ...initialForm,
         ...(data.settings || {}),
+        workDays: normalizeWorkDays(data.settings?.workDays),
       });
     } catch (err) {
       console.error(err);
@@ -54,6 +92,22 @@ const { showToast } = useToast();
     }));
   }
 
+  function updateWorkDay(day, patch) {
+    setForm((prev) => ({
+      ...prev,
+      workDays: prev.workDays.map((item) =>
+        item.day === day ? { ...item, ...patch } : item,
+      ),
+    }));
+  }
+
+  function toggleRestDay(day, isRestDay) {
+    updateWorkDay(day, {
+      isRestDay,
+      ...(isRestDay ? {} : { start: '08:00', end: '16:00' }),
+    });
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setSaving(true);
@@ -68,12 +122,14 @@ const { showToast } = useToast();
         companyGoals: form.companyGoals || null,
       });
 
-    showToast('Beállítások mentve.', 'success');
+      showToast('Beállítások mentve.', 'success');
       await loadSettings();
     } catch (err) {
       console.error(err);
-      showToast('Nem sikerült menteni a beállításokat.', 'success');
-      
+      showToast(
+        err?.response?.data?.message || 'Nem sikerült menteni a beállításokat.',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
@@ -148,6 +204,92 @@ const { showToast } = useToast();
               rows={4}
             />
           </label>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-heading">
+            <div>
+              <span className="settings-section-icon">
+                <CalendarDays size={18} />
+              </span>
+              <div>
+                <h2>Heti munkarend</h2>
+                <p>
+                  Állítsd be a munkanapokat és a szokásos munkaidőt.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="work-schedule-card">
+            <div className="work-schedule-header" aria-hidden="true">
+              <span>Nap</span>
+              <span>Kezdés</span>
+              <span>Végzés</span>
+              <span>Pihenőnap</span>
+            </div>
+
+            <div className="work-schedule-body">
+              {weekDays.map(({ day, label }) => {
+                const item = form.workDays.find((row) => row.day === day);
+                const isRestDay = item?.isRestDay === true;
+
+                return (
+                  <div
+                    className={`work-schedule-row ${
+                      isRestDay ? 'is-rest-day' : ''
+                    }`}
+                    key={day}
+                  >
+                    <div className="work-day-name">
+                      <span>{label}</span>
+                      <small>{isRestDay ? 'Pihenőnap' : 'Munkanap'}</small>
+                    </div>
+
+                    <label className="work-time-field">
+                      <span>Kezdés</span>
+                      <Clock3 size={16} />
+                      <input
+                        type="time"
+                        value={item?.start || ''}
+                        disabled={isRestDay}
+                        required={!isRestDay}
+                        onChange={(event) =>
+                          updateWorkDay(day, { start: event.target.value })
+                        }
+                      />
+                    </label>
+
+                    <label className="work-time-field">
+                      <span>Végzés</span>
+                      <Clock3 size={16} />
+                      <input
+                        type="time"
+                        value={item?.end || ''}
+                        disabled={isRestDay}
+                        required={!isRestDay}
+                        onChange={(event) =>
+                          updateWorkDay(day, { end: event.target.value })
+                        }
+                      />
+                    </label>
+
+                    <label className="rest-day-switch">
+                      <span>Pihenőnap</span>
+                      <input
+                        type="checkbox"
+                        checked={isRestDay}
+                        onChange={(event) =>
+                          toggleRestDay(day, event.target.checked)
+                        }
+                      />
+                      <i aria-hidden="true" />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="settings-section">

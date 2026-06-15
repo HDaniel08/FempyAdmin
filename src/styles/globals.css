@@ -1073,6 +1073,183 @@ button {
   font-size: 20px;
 }
 
+.settings-section-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-section-heading p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.settings-section-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--accent-500);
+  background: rgba(211, 19, 92, 0.08);
+}
+
+.work-schedule-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+}
+
+.work-schedule-header,
+.work-schedule-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.3fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(120px, 0.8fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.work-schedule-header {
+  padding: 11px 16px;
+  color: var(--text-muted);
+  background: var(--primary-50);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.work-schedule-row {
+  min-height: 68px;
+  padding: 10px 16px;
+  transition: background 160ms ease;
+}
+
+.work-schedule-row + .work-schedule-row {
+  border-top: 1px solid var(--border);
+}
+
+.work-schedule-row:hover {
+  background: rgba(80, 126, 179, 0.035);
+}
+
+.work-schedule-row.is-rest-day {
+  background: rgba(80, 126, 179, 0.055);
+}
+
+.work-day-name {
+  display: grid;
+  gap: 3px;
+}
+
+.work-day-name span {
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.work-day-name small {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.work-time-field {
+  position: relative;
+  display: block !important;
+}
+
+.work-time-field > span {
+  display: none;
+}
+
+.work-time-field svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.settings-card .work-time-field input {
+  width: 100%;
+  padding-left: 38px;
+  font-weight: 700;
+}
+
+.settings-card .work-time-field input:disabled {
+  color: transparent;
+  background: rgba(80, 126, 179, 0.05);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.work-time-field:has(input:disabled) svg {
+  opacity: 0.35;
+}
+
+.rest-day-switch {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px !important;
+  cursor: pointer;
+}
+
+.rest-day-switch > span {
+  display: none;
+}
+
+.settings-card .rest-day-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.rest-day-switch i {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: #cfd7e3;
+  box-shadow: inset 0 0 0 1px rgba(53, 79, 110, 0.08);
+  transition: background 160ms ease;
+}
+
+.rest-day-switch i::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 6px rgba(31, 45, 61, 0.2);
+  content: "";
+  transition: transform 160ms ease;
+}
+
+.rest-day-switch input:checked + i {
+  background: var(--accent-500);
+}
+
+.rest-day-switch input:checked + i::after {
+  transform: translateX(20px);
+}
+
+.rest-day-switch input:focus-visible + i {
+  outline: 3px solid rgba(211, 19, 92, 0.18);
+  outline-offset: 2px;
+}
+
 .form-grid.three {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1153,6 +1330,63 @@ button {
   .form-grid.three,
   .toggle-grid {
     grid-template-columns: 1fr;
+  }
+
+  .work-schedule-header,
+  .work-schedule-row {
+    grid-template-columns: minmax(120px, 1.2fr) minmax(115px, 1fr) minmax(115px, 1fr) 80px;
+  }
+}
+
+@media (max-width: 680px) {
+  .work-schedule-header {
+    display: none;
+  }
+
+  .work-schedule-body {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+    background: var(--primary-50);
+  }
+
+  .work-schedule-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: white;
+  }
+
+  .work-schedule-row + .work-schedule-row {
+    border-top: 1px solid var(--border);
+  }
+
+  .work-day-name {
+    grid-column: 1 / 2;
+  }
+
+  .rest-day-switch {
+    grid-column: 2 / 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  .work-time-field > span {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .work-time-field svg {
+    top: auto;
+    bottom: 14px;
+    transform: none;
   }
 }
 /* ===== TOAST / CONFIRM ===== */
