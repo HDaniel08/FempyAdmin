@@ -59,6 +59,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/super-admin/versions"
+                element={
+                  <SuperAdminRoute>
+                    <SuperAdminPage view="versions" />
+                  </SuperAdminRoute>
+                }
+              />
+              <Route
                 path="/super-admin/tenants"
                 element={
                   <SuperAdminRoute>

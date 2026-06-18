@@ -20,6 +20,16 @@ export async function getSuperAdminDashboard() {
   return res.data;
 }
 
+export async function getAppVersionPolicy() {
+  const res = await http.get("/super-admin/app-version");
+  return res.data;
+}
+
+export async function updateAppVersionPolicy(payload) {
+  const res = await http.patch("/super-admin/app-version", payload);
+  return res.data;
+}
+
 export async function getPlatformAudit(params = {}) {
   const res = await http.get("/super-admin/audit", { params });
   return res.data;

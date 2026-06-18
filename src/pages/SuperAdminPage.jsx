@@ -12,6 +12,7 @@ import {
   getContentSurfaces,
   getContentTopics,
   getDailyQuestionCampaigns,
+  getAppVersionPolicy,
   getPlatformAudit,
   getPlatformCampaigns,
   getPlatformTenants,
@@ -32,6 +33,7 @@ import {
   updateContentItem,
   updateContentTopic,
   updateDailyQuestionCampaignSchedule,
+  updateAppVersionPolicy,
   updateTenantAppAccess,
   updateTenantInspectorUser,
 } from "../api/superAdminApi";
@@ -124,6 +126,24 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
+function toAppVersionForm(policy) {
+  if (!policy) return null;
+  return {
+    minIosVersion: policy.minIosVersion ?? "",
+    minIosBuildNumber: String(policy.minIosBuildNumber ?? ""),
+    latestIosVersion: policy.latestIosVersion ?? "",
+    latestIosBuildNumber: String(policy.latestIosBuildNumber ?? ""),
+    iosStoreUrl: policy.iosStoreUrl ?? "",
+    minAndroidVersion: policy.minAndroidVersion ?? "",
+    minAndroidVersionCode: String(policy.minAndroidVersionCode ?? ""),
+    latestAndroidVersion: policy.latestAndroidVersion ?? "",
+    latestAndroidVersionCode: String(policy.latestAndroidVersionCode ?? ""),
+    androidStoreUrl: policy.androidStoreUrl ?? "",
+    backendVersion: policy.backendVersion ?? "",
+    forceUpdateMessage: policy.forceUpdateMessage ?? "",
+  };
+}
+
 function formatDuration(seconds) {
   const total = Math.max(0, Number(seconds) || 0);
   const hours = Math.floor(total / 3600);
@@ -136,6 +156,7 @@ const superAdminNavItems = [
   { to: "/super-admin/dashboard", label: "Áttekintés" },
   { to: "/super-admin/inspector", label: "Ellenőrzés" },
   { to: "/super-admin/content", label: "Tartalmak" },
+  { to: "/super-admin/versions", label: "Verziók" },
   { to: "/super-admin/tenants", label: "Tenantok" },
   { to: "/super-admin/campaigns", label: "Kampányok" },
   { to: "/super-admin/daily-question-campaigns", label: "Kérdőív kampányok" },
@@ -150,6 +171,8 @@ export default function SuperAdminPage({ view = "inspector" }) {
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
   const [dashboard, setDashboard] = useState(null);
+  const [appVersionPolicy, setAppVersionPolicy] = useState(null);
+  const [appVersionForm, setAppVersionForm] = useState(null);
   const [auditRows, setAuditRows] = useState([]);
   const [auditFilters, setAuditFilters] = useState({
     tenantId: "",
@@ -227,18 +250,22 @@ export default function SuperAdminPage({ view = "inspector" }) {
       campaignData,
       dailyQuestionCampaignData,
       dashboardData,
+      appVersionData,
       auditData,
     ] = await Promise.all([
       getPlatformTenants(),
       getPlatformCampaigns(),
       getDailyQuestionCampaigns(),
       getSuperAdminDashboard(),
+      getAppVersionPolicy(),
       getPlatformAudit(auditFilters),
     ]);
     setTenants(tenantData);
     setCampaigns(campaignData);
     setDailyQuestionCampaignData(dailyQuestionCampaignData);
     setDashboard(dashboardData);
+    setAppVersionPolicy(appVersionData);
+    setAppVersionForm(toAppVersionForm(appVersionData));
     setAuditRows(auditData);
     const nextTenantId = preferredTenantId || tenantData[0]?.id || "";
     setSelectedTenantId(nextTenantId);
@@ -481,6 +508,24 @@ export default function SuperAdminPage({ view = "inspector" }) {
   async function handleAuditFilterChange(nextFilters) {
     setAuditFilters(nextFilters);
     await loadAudit(nextFilters);
+  }
+
+  async function handleAppVersionSubmit(e) {
+    e.preventDefault();
+    setMessage("");
+
+    const payload = {
+      ...appVersionForm,
+      minIosBuildNumber: Number(appVersionForm.minIosBuildNumber),
+      latestIosBuildNumber: Number(appVersionForm.latestIosBuildNumber),
+      minAndroidVersionCode: Number(appVersionForm.minAndroidVersionCode),
+      latestAndroidVersionCode: Number(appVersionForm.latestAndroidVersionCode),
+    };
+
+    const updated = await updateAppVersionPolicy(payload);
+    setAppVersionPolicy(updated);
+    setAppVersionForm(toAppVersionForm(updated));
+    setMessage("Verzioszabaly frissitve.");
   }
 
   async function handleContentFilterChange(nextFilter) {
@@ -773,6 +818,15 @@ export default function SuperAdminPage({ view = "inspector" }) {
               onEdit={handleEditContent}
               onArchive={handleArchiveContent}
               onDelete={handleDeleteContent}
+            />
+          ) : null}
+
+          {view === "versions" ? (
+            <AppVersionPanel
+              policy={appVersionPolicy}
+              form={appVersionForm}
+              setForm={setAppVersionForm}
+              onSubmit={handleAppVersionSubmit}
             />
           ) : null}
 
@@ -1480,6 +1534,174 @@ function RedisHealthPanel({
         </div>
       ) : null}
     </section>
+  );
+}
+
+function AppVersionPanel({ policy, form, setForm, onSubmit }) {
+  if (!form) {
+    return <div className="page-state">Verzioszabaly betoltese...</div>;
+  }
+
+  function updateField(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  return (
+    <div className="dashboard-section">
+      <div className="page-header">
+        <div>
+          <h1>App verziok</h1>
+          <p>
+            Minimum kliensverziok es store linkek. Ha a telefonon futó kliens
+            ez alatt van, az app nem engedi tovabb a felhasznalot.
+          </p>
+        </div>
+      </div>
+
+      <div className="inspector-stat-grid compact">
+        <StatCard
+          label="iOS minimum"
+          value={`${policy?.minIosVersion ?? "-"} (${policy?.minIosBuildNumber ?? "-"})`}
+          detail={`latest: ${policy?.latestIosVersion ?? "-"} (${policy?.latestIosBuildNumber ?? "-"})`}
+        />
+        <StatCard
+          label="Android minimum"
+          value={`${policy?.minAndroidVersion ?? "-"} (${policy?.minAndroidVersionCode ?? "-"})`}
+          detail={`latest: ${policy?.latestAndroidVersion ?? "-"} (${policy?.latestAndroidVersionCode ?? "-"})`}
+        />
+        <StatCard
+          label="Backend"
+          value={policy?.backendVersion ?? "-"}
+          detail={`frissitve: ${formatDate(policy?.updatedAt)}`}
+        />
+      </div>
+
+      <form className="modal-form" onSubmit={onSubmit}>
+        <div className="form-grid three">
+          <label>
+            iOS minimum verzio
+            <input
+              value={form.minIosVersion}
+              onChange={(e) => updateField("minIosVersion", e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            iOS minimum build
+            <input
+              type="number"
+              min="1"
+              value={form.minIosBuildNumber}
+              onChange={(e) =>
+                updateField("minIosBuildNumber", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            iOS latest verzio
+            <input
+              value={form.latestIosVersion}
+              onChange={(e) => updateField("latestIosVersion", e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            iOS latest build
+            <input
+              type="number"
+              min="1"
+              value={form.latestIosBuildNumber}
+              onChange={(e) =>
+                updateField("latestIosBuildNumber", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            Android minimum verzio
+            <input
+              value={form.minAndroidVersion}
+              onChange={(e) =>
+                updateField("minAndroidVersion", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            Android minimum code
+            <input
+              type="number"
+              min="1"
+              value={form.minAndroidVersionCode}
+              onChange={(e) =>
+                updateField("minAndroidVersionCode", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            Android latest verzio
+            <input
+              value={form.latestAndroidVersion}
+              onChange={(e) =>
+                updateField("latestAndroidVersion", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            Android latest code
+            <input
+              type="number"
+              min="1"
+              value={form.latestAndroidVersionCode}
+              onChange={(e) =>
+                updateField("latestAndroidVersionCode", e.target.value)
+              }
+              required
+            />
+          </label>
+          <label>
+            Backend verzio
+            <input
+              value={form.backendVersion}
+              onChange={(e) => updateField("backendVersion", e.target.value)}
+              required
+            />
+          </label>
+        </div>
+
+        <label>
+          iOS App Store URL
+          <input
+            value={form.iosStoreUrl}
+            onChange={(e) => updateField("iosStoreUrl", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Android Play URL
+          <input
+            value={form.androidStoreUrl}
+            onChange={(e) => updateField("androidStoreUrl", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Kotelezo frissitesi uzenet
+          <textarea
+            value={form.forceUpdateMessage}
+            onChange={(e) =>
+              updateField("forceUpdateMessage", e.target.value)
+            }
+            required
+          />
+        </label>
+
+        <button className="primary-button">Verzioszabaly mentese</button>
+      </form>
+    </div>
   );
 }
 
